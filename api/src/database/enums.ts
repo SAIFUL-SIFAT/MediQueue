@@ -1,0 +1,22 @@
+export enum UserRole {
+  PATIENT = 'PATIENT',
+  RECEPTIONIST = 'RECEPTIONIST',
+  DOCTOR = 'DOCTOR',
+}
+
+export enum SessionStatus {
+  SCHEDULED = 'SCHEDULED',
+  ACTIVE = 'ACTIVE',
+  DELAYED = 'DELAYED',
+  CANCELLED = 'CANCELLED',
+  CLOSED = 'CLOSED',
+}
+
+export enum AppointmentStatus {
+  BOOKED = 'BOOKED',
+  CHECKED_IN = 'CHECKED_IN',
+  IN_CONSULTATION = 'IN_CONSULTATION',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+  NO_SHOW = 'NO_SHOW',
+}
