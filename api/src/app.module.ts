@@ -4,8 +4,10 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AppointmentsModule } from './appointments/appointments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { buildDataSourceOptions } from './database/data-source.js';
+import { SessionsModule } from './sessions/sessions.module.js';
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { buildDataSourceOptions } from './database/data-source.js';
         buildDataSourceOptions(configService),
     }),
     AuthModule,
+    SessionsModule,
+    AppointmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
