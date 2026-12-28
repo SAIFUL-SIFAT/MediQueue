@@ -28,6 +28,7 @@ services:
       PORT: 3001
       CORS_ORIGIN: http://localhost:3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-mediqueue}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-prod}
     ports:
       - "3001:3001"
     command: sh -c "npm run migration:run && node dist/main"
