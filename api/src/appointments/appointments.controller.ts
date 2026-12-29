@@ -16,13 +16,17 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { Appointment } from '../database/entities/appointment.entity.js';
 import { UserRole } from '../database/enums.js';
+import { QueueService } from '../queue/queue.service.js';
 import { AppointmentsService } from './appointments.service.js';
 import { BookAppointmentDto } from './dto/book-appointment.dto.js';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('appointments')
 export class AppointmentsController {
-  constructor(private readonly appointmentsService: AppointmentsService) {}
+  constructor(
+    private readonly appointmentsService: AppointmentsService,
+    private readonly queueService: QueueService,
+  ) {}
 
   @Roles(UserRole.PATIENT, UserRole.RECEPTIONIST)
   @Post()
@@ -42,10 +46,30 @@ export class AppointmentsController {
 
   @Roles(UserRole.PATIENT, UserRole.RECEPTIONIST)
   @Patch(':id/cancel')
-  cancel(
+  async cancel(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Appointment> {
-    return this.appointmentsService.cancelAppointment(user, id);
+    const cancelled = await this.appointmentsService.cancelAppointment(user, id);
+    await this.queueService.emitSessionState(cancelled.sessionId);
+    return cancelled;
+  }
+
+  @Roles(UserRole.RECEPTIONIST)
+  @Patch(':id/check-in')
+  checkIn(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Appointment> {
+    return this.queueService.checkIn(user, id);
+  }
+
+  @Roles(UserRole.RECEPTIONIST)
+  @Patch(':id/no-show')
+  noShow(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Appointment> {
+    return this.queueService.markNoShow(user, id);
   }
 }

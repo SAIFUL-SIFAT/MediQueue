@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { buildDataSourceOptions } from './database/data-source.js';
+import { QueueModule } from './queue/queue.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
 
 @Module({
@@ -26,6 +27,7 @@ import { SessionsModule } from './sessions/sessions.module.js';
         buildDataSourceOptions(configService),
     }),
     AuthModule,
+    QueueModule,
     SessionsModule,
     AppointmentsModule,
   ],
