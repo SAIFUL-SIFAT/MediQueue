@@ -51,6 +51,19 @@ export interface SlotAvailability {
   available: boolean;
 }
 
+export interface PublicSessionInfo {
+  id: string;
+  doctorName: string;
+  specialty: string;
+  branchName: string;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  slotMinutes: number;
+  status: SessionStatus;
+  delayMinutes: number;
+}
+
 export interface StaffAppointmentItem {
   id: string;
   sessionId: string;
@@ -185,6 +198,33 @@ export class SessionsService {
       status: session.status,
       delayMinutes: session.delayMinutes,
       slots,
+    };
+  }
+
+  async getPublicSessionInfo(sessionId: string): Promise<PublicSessionInfo> {
+    const session = await this.sessionRepo
+      .createQueryBuilder('session')
+      .innerJoinAndSelect('session.branch', 'branch')
+      .innerJoinAndSelect('session.doctor', 'doctor')
+      .innerJoinAndSelect('doctor.user', 'doctorUser')
+      .where('session.id = :sessionId', { sessionId })
+      .getOne();
+
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+
+    return {
+      id: session.id,
+      doctorName: session.doctor.user.name,
+      specialty: session.doctor.specialty,
+      branchName: session.branch.name,
+      sessionDate: session.sessionDate,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      slotMinutes: session.slotMinutes,
+      status: session.status,
+      delayMinutes: session.delayMinutes,
     };
   }
 

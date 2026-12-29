@@ -30,6 +30,7 @@ import { DelaySessionDto } from './dto/delay-session.dto.js';
 import { ListSessionsDto } from './dto/list-sessions.dto.js';
 import {
   SessionsService,
+  type PublicSessionInfo,
   type SessionSummary,
   type SlotAvailability,
   type StaffAppointmentItem,
@@ -117,6 +118,13 @@ export class SessionsController {
     @Body() dto: CancelSessionDto,
   ): Promise<DoctorSession> {
     return this.sessionsService.cancelSession(user, id, dto);
+  }
+
+  @Get(':id/info')
+  getPublicSessionInfo(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PublicSessionInfo> {
+    return this.sessionsService.getPublicSessionInfo(id);
   }
 
   @Sse(':id/stream')
