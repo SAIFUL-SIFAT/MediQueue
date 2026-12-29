@@ -7,6 +7,7 @@ import {
   MessageEvent,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Sse,
@@ -19,10 +20,13 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { Appointment } from '../database/entities/appointment.entity.js';
+import type { DoctorSession } from '../database/entities/doctor-session.entity.js';
 import { UserRole } from '../database/enums.js';
 import { CallNextDto } from '../queue/dto/call-next.dto.js';
 import { QueueEventsService } from '../queue/queue-events.service.js';
 import { QueueService } from '../queue/queue.service.js';
+import { CancelSessionDto } from './dto/cancel-session.dto.js';
+import { DelaySessionDto } from './dto/delay-session.dto.js';
 import { ListSessionsDto } from './dto/list-sessions.dto.js';
 import {
   SessionsService,
@@ -80,6 +84,28 @@ export class SessionsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ sessionId: string; completedAppointmentId: string | null }> {
     return this.queueService.completeCurrent(user, id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RECEPTIONIST, UserRole.DOCTOR)
+  @Patch(':id/delay')
+  delay(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DelaySessionDto,
+  ): Promise<DoctorSession> {
+    return this.sessionsService.delaySession(user, id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RECEPTIONIST, UserRole.DOCTOR)
+  @Patch(':id/cancel')
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelSessionDto,
+  ): Promise<DoctorSession> {
+    return this.sessionsService.cancelSession(user, id, dto);
   }
 
   @Sse(':id/stream')
