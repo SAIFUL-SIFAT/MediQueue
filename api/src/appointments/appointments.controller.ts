@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -30,18 +31,32 @@ export class AppointmentsController {
 
   @Roles(UserRole.PATIENT, UserRole.RECEPTIONIST)
   @Post()
-  book(
+  async book(
     @CurrentUser() user: AuthUser,
     @Body() dto: BookAppointmentDto,
     @Headers('idempotency-key') idempotencyKey?: string,
   ): Promise<Appointment> {
-    return this.appointmentsService.bookAppointment(user, dto, idempotencyKey);
+    const booked = await this.appointmentsService.bookAppointment(
+      user,
+      dto,
+      idempotencyKey,
+    );
+    await this.queueService.emitSessionState(booked.sessionId);
+    return booked;
   }
 
   @Roles(UserRole.PATIENT)
   @Get('mine')
   mine(@CurrentUser() user: AuthUser): Promise<Appointment[]> {
     return this.appointmentsService.listMine(user.id);
+  }
+
+  @Roles(UserRole.RECEPTIONIST)
+  @Get('patient-by-phone')
+  patientByPhone(
+    @Query('phone') phone: string,
+  ): Promise<{ id: string; name: string; phone: string }> {
+    return this.appointmentsService.findPatientByPhone(phone ?? '');
   }
 
   @Roles(UserRole.PATIENT, UserRole.RECEPTIONIST)
