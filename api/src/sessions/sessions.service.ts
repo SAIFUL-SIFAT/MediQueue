@@ -32,6 +32,7 @@ export interface SessionSummary {
   status: SessionStatus;
   delayMinutes: number;
   version: number;
+  activeBookingCount: number;
   branch: {
     id: string;
     name: string;
@@ -48,6 +49,19 @@ export interface SlotAvailability {
   slotTime: string;
   serial: number;
   available: boolean;
+}
+
+export interface StaffAppointmentItem {
+  id: string;
+  sessionId: string;
+  slotTime: string;
+  serial: number;
+  status: AppointmentStatus;
+  patient: {
+    id: string;
+    name: string;
+    phone: string;
+  };
 }
 
 @Injectable()
@@ -75,9 +89,38 @@ export class SessionsService {
     }
     if (query.date) {
       qb.andWhere('session.sessionDate = :date', { date: query.date });
+    } else {
+      const todayDhaka = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Dhaka',
+      }).format(new Date());
+      qb.andWhere('session.sessionDate >= :todayDhaka', { todayDhaka });
     }
 
     const sessions = await qb.getMany();
+    const sessionIds = sessions.map((s) => s.id);
+    const countMap = new Map<string, number>();
+
+    if (sessionIds.length > 0) {
+      const counts = await this.appointmentRepo
+        .createQueryBuilder('appointment')
+        .select('appointment.sessionId', 'sessionId')
+        .addSelect('COUNT(*)', 'cnt')
+        .where('appointment.sessionId IN (:...sessionIds)', { sessionIds })
+        .andWhere('appointment.status IN (:...statuses)', {
+          statuses: [
+            AppointmentStatus.BOOKED,
+            AppointmentStatus.CHECKED_IN,
+            AppointmentStatus.IN_CONSULTATION,
+          ],
+        })
+        .groupBy('appointment.sessionId')
+        .getRawMany<{ sessionId: string; cnt: string }>();
+
+      for (const row of counts) {
+        countMap.set(row.sessionId, Number(row.cnt));
+      }
+    }
+
     return sessions.map((session) => ({
       id: session.id,
       sessionDate: session.sessionDate,
@@ -87,6 +130,7 @@ export class SessionsService {
       status: session.status,
       delayMinutes: session.delayMinutes,
       version: session.version,
+      activeBookingCount: countMap.get(session.id) ?? 0,
       branch: {
         id: session.branch.id,
         name: session.branch.name,
@@ -142,6 +186,55 @@ export class SessionsService {
       delayMinutes: session.delayMinutes,
       slots,
     };
+  }
+
+  async getSessionAppointments(
+    actor: AuthUser,
+    sessionId: string,
+  ): Promise<StaffAppointmentItem[]> {
+    const session = await this.sessionRepo.findOne({
+      where: { id: sessionId },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found');
+    }
+
+    if (actor.role === UserRole.RECEPTIONIST) {
+      if (session.branchId !== actor.branchId) {
+        throw new ForbiddenException('Session belongs to another branch');
+      }
+    } else if (actor.role === UserRole.DOCTOR) {
+      const doctor = await this.dataSource
+        .getRepository(Doctor)
+        .findOne({ where: { userId: actor.id } });
+      if (!doctor || session.doctorId !== doctor.id) {
+        throw new ForbiddenException(
+          'Only the session doctor can view these appointments',
+        );
+      }
+    } else {
+      throw new ForbiddenException('Insufficient permissions');
+    }
+
+    const appointments = await this.appointmentRepo
+      .createQueryBuilder('appointment')
+      .innerJoinAndSelect('appointment.patient', 'patient')
+      .where('appointment.sessionId = :sessionId', { sessionId })
+      .orderBy('appointment.serial', 'ASC')
+      .getMany();
+
+    return appointments.map((appt) => ({
+      id: appt.id,
+      sessionId: appt.sessionId,
+      slotTime: appt.slotTime,
+      serial: appt.serial,
+      status: appt.status,
+      patient: {
+        id: appt.patient.id,
+        name: appt.patient.name,
+        phone: appt.patient.phone,
+      },
+    }));
   }
 
   async delaySession(

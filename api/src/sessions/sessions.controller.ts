@@ -32,6 +32,7 @@ import {
   SessionsService,
   type SessionSummary,
   type SlotAvailability,
+  type StaffAppointmentItem,
 } from './sessions.service.js';
 
 @Controller('sessions')
@@ -57,6 +58,16 @@ export class SessionsController {
     slots: SlotAvailability[];
   }> {
     return this.sessionsService.getSessionSlots(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RECEPTIONIST, UserRole.DOCTOR)
+  @Get(':id/appointments')
+  getSessionAppointments(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<StaffAppointmentItem[]> {
+    return this.sessionsService.getSessionAppointments(user, id);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

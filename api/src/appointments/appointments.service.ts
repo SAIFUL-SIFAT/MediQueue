@@ -138,6 +138,19 @@ export class AppointmentsService {
     }
   }
 
+  async findPatientByPhone(
+    phone: string,
+  ): Promise<{ id: string; name: string; phone: string }> {
+    const patient = await this.userRepo.findOne({
+      where: { phone: phone.trim(), role: UserRole.PATIENT },
+      select: { id: true, name: true, phone: true },
+    });
+    if (!patient) {
+      throw new NotFoundException('No registered patient found with this phone');
+    }
+    return patient;
+  }
+
   async listMine(patientId: string): Promise<Appointment[]> {
     return this.appointmentRepo
       .createQueryBuilder('appointment')
