@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { buildDataSourceOptions } from './database/data-source.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { QueueModule } from './queue/queue.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
 
@@ -30,6 +31,7 @@ import { SessionsModule } from './sessions/sessions.module.js';
     QueueModule,
     SessionsModule,
     AppointmentsModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
