@@ -18,6 +18,8 @@ import {
   SessionStatus,
   UserRole,
 } from '../database/enums.js';
+import { QueueEventsService } from '../queue/queue-events.service.js';
+import { QueueService } from '../queue/queue.service.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import { AppointmentsService } from './appointments.service.js';
 
@@ -45,7 +47,12 @@ describe('Booking & Cancellation (PostgreSQL integration)', () => {
         }),
         TypeOrmModule.forFeature([Appointment, DoctorSession, User]),
       ],
-      providers: [AppointmentsService, SessionsService],
+      providers: [
+        AppointmentsService,
+        SessionsService,
+        QueueService,
+        QueueEventsService,
+      ],
     }).compile();
 
     dataSource = moduleRef.get(DataSource);
@@ -124,7 +131,7 @@ describe('Booking & Cancellation (PostgreSQL integration)', () => {
       }
       await dataSource.getRepository(Branch).delete({ id: testBranch.id });
     }
-    await moduleRef.close();
+    await moduleRef?.close();
   });
 
   beforeEach(async () => {
